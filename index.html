@@ -224,22 +224,29 @@
       color: #38bdf8;
     }
 
+    .percent-detail.indirim {
+      color: #c084fc;
+    }
+
     .quick-percent {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: repeat(6, 1fr);
       gap: 8px;
       margin-bottom: 10px;
     }
 
     button.quick-btn {
       height: 44px;
-      font-size: 0.94rem;
+      padding: 0 6px;
+      font-size: 0.9rem;
       font-weight: 600;
       border-radius: 11px;
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 6px;
+      gap: 4px;
+      white-space: nowrap;
+      grid-column: span 2;
     }
 
     button.quick-discount {
@@ -250,6 +257,16 @@
 
     button.quick-discount:hover {
       background: rgba(245, 158, 11, 0.28);
+    }
+
+    button.quick-indirim {
+      background: rgba(168, 85, 247, 0.16);
+      color: #c084fc;
+      border: 1px solid rgba(168, 85, 247, 0.38);
+    }
+
+    button.quick-indirim:hover {
+      background: rgba(168, 85, 247, 0.28);
     }
 
     button.quick-markup {
@@ -263,6 +280,7 @@
     }
 
     button.quick-vat {
+      grid-column: span 3;
       background: rgba(56, 189, 248, 0.14);
       color: #38bdf8;
       border: 1px solid rgba(56, 189, 248, 0.35);
@@ -372,6 +390,7 @@
 
     <div class="quick-percent">
       <button type="button" class="quick-btn quick-discount" data-action="discount" aria-label="İskonto uygula">−% İskonto</button>
+      <button type="button" class="quick-btn quick-indirim" data-action="indirim" aria-label="İndirim uygula (1 + yüzdeye böl)">÷% İndirim</button>
       <button type="button" class="quick-btn quick-markup" data-action="markup" aria-label="Zam uygula">+% Zam</button>
       <button type="button" class="quick-btn quick-vat" data-vat="10" aria-label="Yüzde 10 KDV ekle">+%10 KDV</button>
       <button type="button" class="quick-btn quick-vat" data-vat="20" aria-label="Yüzde 20 KDV ekle">+%20 KDV</button>
@@ -429,6 +448,7 @@
       "/": "÷",
       "+%": "+ %",
       "-%": "− %",
+      "/%": "indirim %",
     };
 
     const state = {
@@ -605,21 +625,36 @@
 
       let computed = null;
       let exprSymbol = "%";
+      let exprText = `${baseStr} ${exprSymbol}${rateStr} =`;
       let detail = "";
       let detailType = "";
 
       if (op === "+" || op === "+%") {
         computed = base + diff;
         exprSymbol = "+ %";
+        exprText = `${baseStr} ${exprSymbol}${rateStr} =`;
         detail = `Zam (%${rateStr}): +${formatNumber(diff)}`;
         detailType = "markup";
+      } else if (op === "/%") {
+        const divisor = 1 + rate / 100;
+        computed = divisor === 0 ? null : base / divisor;
+        const divisorFormatted = formatNumber(divisor);
+        exprText = `${baseStr} ÷ ${divisorFormatted} =`;
+        if (computed !== null) {
+          const indirimDiff = base - computed;
+          const diffSign = indirimDiff >= 0 ? `−${formatNumber(indirimDiff)}` : `+${formatNumber(Math.abs(indirimDiff))}`;
+          detail = `İndirim (%${rateStr}): ${diffSign}`;
+          detailType = "indirim";
+        }
       } else if (op === "*") {
         computed = diff;
         exprSymbol = "× %";
+        exprText = `${baseStr} ${exprSymbol}${rateStr} =`;
         detail = `Yüzde tutarı (%${rateStr})`;
       } else if (op === "/") {
         computed = rate === 0 ? null : base / (rate / 100);
         exprSymbol = "÷ %";
+        exprText = `${baseStr} ${exprSymbol}${rateStr} =`;
         detail = `Oran bölümü (%${rateStr})`;
       }
 
@@ -634,7 +669,6 @@
         state.percentDetailType = detailType;
       }
 
-      const exprText = `${baseStr} ${exprSymbol}${rateStr} =`;
       state.previous = null;
       state.operator = null;
       state.resetOnNextDigit = true;
@@ -653,7 +687,7 @@
       }
 
       if (state.previous !== null && state.operator && !state.resetOnNextDigit) {
-        if (state.operator === "-%" || state.operator === "+%") {
+        if (state.operator === "-%" || state.operator === "+%" || state.operator === "/%") {
           if (!resolvePercentCalculation()) return;
           state.previous = state.current;
         } else {
@@ -682,8 +716,8 @@
 
     function handleQuickPercent(mode) {
       if (state.hasError) return;
-      const targetOp = mode === "discount" ? "-%" : "+%";
-      const matchingBaseOp = mode === "discount" ? "-" : "+";
+      const targetOp = mode === "discount" ? "-%" : mode === "indirim" ? "/%" : "+%";
+      const matchingBaseOp = mode === "discount" ? "-" : mode === "indirim" ? null : "+";
 
       if (
         state.previous !== null &&
@@ -706,7 +740,7 @@
 
       if (state.previous !== null && state.operator) {
         if (!state.resetOnNextDigit) {
-          if (state.operator === "-%" || state.operator === "+%") {
+          if (state.operator === "-%" || state.operator === "+%" || state.operator === "/%") {
             if (!resolvePercentCalculation()) return;
           } else {
             const a = parseFloat(state.previous);
@@ -759,7 +793,7 @@
         return;
       }
 
-      if (state.operator === "+%") {
+      if (state.operator === "+%" || state.operator === "/%") {
         resolvePercentCalculation();
         return;
       }
@@ -844,6 +878,7 @@
           case "backspace": handleBackspace(); break;
           case "percent": handlePercent(); break;
           case "discount": handleQuickPercent("discount"); break;
+          case "indirim": handleQuickPercent("indirim"); break;
           case "markup": handleQuickPercent("markup"); break;
           case "negate": handleNegate(); break;
           case "decimal": inputDecimal(); break;
