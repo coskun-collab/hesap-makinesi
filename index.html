@@ -1,0 +1,935 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Pratik Hesap Makinesi</title>
+
+  <!-- PWA & Mobil Uygulama Meta Etiketleri (iPhone + Android) -->
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="description" content="Tek adımda iskonto ve zam hesaplayan pratik hesap makinesi" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Hesap" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" sizes="192x192" href="./icons/icon-192.png" />
+
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --display-bg: #0b1220;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --btn-num: #334155;
+      --btn-num-hover: #475569;
+      --btn-fn: #475569;
+      --btn-fn-hover: #64748b;
+      --btn-op: #f59e0b;
+      --btn-op-hover: #fbbf24;
+      --btn-eq: #10b981;
+      --btn-eq-hover: #34d399;
+      --danger: #ef4444;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html,
+    body {
+      height: 100%;
+      touch-action: manipulation;
+    }
+
+    body {
+      min-height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at top, #1e293b 0%, var(--bg) 70%);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: var(--text);
+      padding: calc(12px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));
+    }
+
+    .calculator {
+      width: 100%;
+      max-width: 380px;
+      background: var(--panel);
+      border-radius: 22px;
+      padding: 20px;
+      box-shadow: 0 24px 48px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      font-size: 0.85rem;
+      color: var(--muted);
+      letter-spacing: 0.03em;
+      gap: 8px;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .install-btn,
+    .help-btn {
+      height: auto;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+
+    .install-btn {
+      display: none;
+      background: rgba(16, 185, 129, 0.18);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.4);
+    }
+
+    .install-btn.visible {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .help-btn {
+      background: rgba(148, 163, 184, 0.14);
+      color: var(--muted);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+    }
+
+    .help-btn:hover {
+      background: rgba(148, 163, 184, 0.24);
+      color: var(--text);
+    }
+
+    .guide-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.78);
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .guide-modal.open {
+      display: flex;
+    }
+
+    .guide-card {
+      width: 100%;
+      max-width: 360px;
+      background: var(--panel);
+      border-radius: 18px;
+      padding: 20px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      box-shadow: 0 24px 48px rgba(0, 0, 0, 0.55);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      font-size: 0.9rem;
+      line-height: 1.45;
+    }
+
+    .guide-card h2 {
+      font-size: 1.05rem;
+      color: var(--text);
+    }
+
+    .guide-card p {
+      color: var(--muted);
+    }
+
+    .guide-card strong {
+      color: var(--text);
+    }
+
+    .guide-close {
+      height: 42px;
+      font-size: 0.95rem;
+      background: var(--btn-eq);
+      color: #0f172a;
+      margin-top: 4px;
+    }
+
+    .guide-close:hover {
+      background: var(--btn-eq-hover);
+    }
+
+    .display {
+      background: var(--display-bg);
+      border-radius: 14px;
+      padding: 16px 18px;
+      text-align: right;
+      margin-bottom: 12px;
+      min-height: 110px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      word-break: break-all;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .expression {
+      font-size: 0.92rem;
+      color: var(--muted);
+      min-height: 1.25em;
+    }
+
+    .result {
+      font-size: 2.3rem;
+      font-weight: 600;
+      line-height: 1.2;
+      font-variant-numeric: tabular-nums;
+      cursor: pointer;
+    }
+
+    .result.error {
+      color: var(--danger);
+      font-size: 1.5rem;
+    }
+
+    .percent-detail {
+      font-size: 0.88rem;
+      min-height: 1.25em;
+      color: #34d399;
+      font-weight: 500;
+    }
+
+    .percent-detail.discount {
+      color: #fbbf24;
+    }
+
+    .percent-detail.markup {
+      color: #34d399;
+    }
+
+    .percent-detail.vat {
+      color: #38bdf8;
+    }
+
+    .quick-percent {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    button.quick-btn {
+      height: 44px;
+      font-size: 0.94rem;
+      font-weight: 600;
+      border-radius: 11px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    button.quick-discount {
+      background: rgba(245, 158, 11, 0.16);
+      color: #fbbf24;
+      border: 1px solid rgba(245, 158, 11, 0.35);
+    }
+
+    button.quick-discount:hover {
+      background: rgba(245, 158, 11, 0.28);
+    }
+
+    button.quick-markup {
+      background: rgba(16, 185, 129, 0.16);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.35);
+    }
+
+    button.quick-markup:hover {
+      background: rgba(16, 185, 129, 0.28);
+    }
+
+    button.quick-vat {
+      background: rgba(56, 189, 248, 0.14);
+      color: #38bdf8;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+
+    button.quick-vat:hover {
+      background: rgba(56, 189, 248, 0.26);
+    }
+
+    .keys {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+
+    button {
+      border: none;
+      border-radius: 13px;
+      height: 60px;
+      font-size: 1.28rem;
+      font-weight: 600;
+      color: var(--text);
+      background: var(--btn-num);
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: transform 0.08s ease, background-color 0.15s ease;
+      user-select: none;
+    }
+
+    button:hover {
+      background: var(--btn-num-hover);
+    }
+
+    button:active {
+      transform: scale(0.95);
+    }
+
+    button.fn {
+      background: var(--btn-fn);
+    }
+
+    button.fn:hover {
+      background: var(--btn-fn-hover);
+    }
+
+    button.op {
+      background: var(--btn-op);
+      color: #0f172a;
+    }
+
+    button.op:hover {
+      background: var(--btn-op-hover);
+    }
+
+    button.eq {
+      background: var(--btn-eq);
+      color: #0f172a;
+    }
+
+    button.eq:hover {
+      background: var(--btn-eq-hover);
+    }
+
+    @media (max-width: 420px) {
+      .calculator {
+        padding: 16px;
+        border-radius: 20px;
+      }
+
+      button {
+        height: 60px;
+      }
+    }
+
+    @media (max-height: 720px) {
+      .display {
+        min-height: 96px;
+        padding: 12px 16px;
+      }
+
+      button.quick-btn {
+        height: 40px;
+      }
+
+      button {
+        height: 52px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="calculator" aria-label="Pratik Hesap Makinesi">
+    <div class="header">
+      <span>Hesap Makinesi</span>
+      <div class="header-actions">
+        <span id="status-label">Çevrimdışı hazır</span>
+        <button type="button" id="install-btn" class="install-btn" aria-label="Uygulamayı yükle">Yükle</button>
+        <button type="button" id="help-btn" class="help-btn" aria-label="Telefona kurulum rehberi">?</button>
+      </div>
+    </div>
+
+    <div class="display">
+      <div id="expression" class="expression" aria-live="polite"></div>
+      <div id="result" class="result" title="Kopyalamak için tıklayın" aria-live="polite">0</div>
+      <div id="percent-detail" class="percent-detail" aria-live="polite"></div>
+    </div>
+
+    <div class="quick-percent">
+      <button type="button" class="quick-btn quick-discount" data-action="discount" aria-label="İskonto uygula">−% İskonto</button>
+      <button type="button" class="quick-btn quick-markup" data-action="markup" aria-label="Zam uygula">+% Zam</button>
+      <button type="button" class="quick-btn quick-vat" data-vat="10" aria-label="Yüzde 10 KDV ekle">+%10 KDV</button>
+      <button type="button" class="quick-btn quick-vat" data-vat="20" aria-label="Yüzde 20 KDV ekle">+%20 KDV</button>
+    </div>
+
+    <div class="keys">
+      <button type="button" class="fn" data-action="clear" aria-label="Temizle">C</button>
+      <button type="button" class="fn" data-action="backspace" aria-label="Sil">⌫</button>
+      <button type="button" class="fn" data-action="percent" aria-label="Yüzde">%</button>
+      <button type="button" class="op" data-op="/" aria-label="Bölme">÷</button>
+
+      <button type="button" data-num="7">7</button>
+      <button type="button" data-num="8">8</button>
+      <button type="button" data-num="9">9</button>
+      <button type="button" class="op" data-op="*" aria-label="Çarpma">×</button>
+
+      <button type="button" data-num="4">4</button>
+      <button type="button" data-num="5">5</button>
+      <button type="button" data-num="6">6</button>
+      <button type="button" class="op" data-op="-" aria-label="Çıkarma">−</button>
+
+      <button type="button" data-num="1">1</button>
+      <button type="button" data-num="2">2</button>
+      <button type="button" data-num="3">3</button>
+      <button type="button" class="op" data-op="+" aria-label="Toplama">+</button>
+
+      <button type="button" class="fn" data-action="negate" aria-label="İşaret değiştir">±</button>
+      <button type="button" data-num="0">0</button>
+      <button type="button" data-action="decimal" aria-label="Ondalık nokta">.</button>
+      <button type="button" class="eq" data-action="equals" aria-label="Eşittir">=</button>
+    </div>
+  </main>
+
+  <div id="guide-modal" class="guide-modal" role="dialog" aria-modal="true" aria-labelledby="guide-title">
+    <div class="guide-card">
+      <h2 id="guide-title">Telefona Uygulama Olarak Kurma</h2>
+      <p><strong>iPhone (Safari):</strong> Alttaki <strong>Paylaş</strong> simgesine dokunun ve <strong>"Ana Ekrana Ekle"</strong> seçin.</p>
+      <p><strong>Android (Chrome):</strong> Sağ üst menüden <strong>"Uygulamayı yükle"</strong> veya başlıkta çıkan <strong>Yükle</strong> düğmesine basın.</p>
+      <p><strong>İpucu:</strong> Sonucu kopyalamak için büyük sayının üzerine dokunabilirsiniz.</p>
+      <button type="button" id="guide-close" class="guide-close">Kapat</button>
+    </div>
+  </div>
+
+  <script>
+    const expressionEl = document.getElementById("expression");
+    const resultEl = document.getElementById("result");
+    const percentDetailEl = document.getElementById("percent-detail");
+    const installBtn = document.getElementById("install-btn");
+    const statusLabel = document.getElementById("status-label");
+
+    const OP_SYMBOLS = {
+      "+": "+",
+      "-": "−",
+      "*": "×",
+      "/": "÷",
+      "+%": "+ %",
+      "-%": "− %",
+    };
+
+    const state = {
+      current: "0",
+      previous: null,
+      operator: null,
+      resetOnNextDigit: false,
+      hasError: false,
+      percentDetail: "",
+      percentDetailType: "",
+      discountChain: null,
+    };
+
+    function formatNumber(num) {
+      if (!Number.isFinite(num)) return null;
+      return String(Number(num.toPrecision(12)));
+    }
+
+    function calculate(a, b, op) {
+      switch (op) {
+        case "+": return a + b;
+        case "-": return a - b;
+        case "*": return a * b;
+        case "/": return b === 0 ? null : a / b;
+        default: return b;
+      }
+    }
+
+    function clearPercentDetail() {
+      state.percentDetail = "";
+      state.percentDetailType = "";
+    }
+
+    function clearDiscountChain() {
+      state.discountChain = null;
+    }
+
+    function updateDisplay(customExpression = null) {
+      resultEl.classList.toggle("error", state.hasError);
+      resultEl.textContent = state.current;
+      percentDetailEl.textContent = state.percentDetail;
+      percentDetailEl.className = "percent-detail" + (state.percentDetailType ? ` ${state.percentDetailType}` : "");
+
+      if (customExpression !== null) {
+        expressionEl.textContent = customExpression;
+      } else if (state.previous !== null && state.operator) {
+        if (state.operator === "-%" && state.discountChain) {
+          expressionEl.textContent = `${state.discountChain.exprPrefix} − %`;
+        } else {
+          expressionEl.textContent = `${state.previous} ${OP_SYMBOLS[state.operator]}`;
+        }
+      } else {
+        expressionEl.textContent = "";
+      }
+    }
+
+    function clearAll() {
+      state.current = "0";
+      state.previous = null;
+      state.operator = null;
+      state.resetOnNextDigit = false;
+      state.hasError = false;
+      clearPercentDetail();
+      clearDiscountChain();
+      updateDisplay();
+    }
+
+    function inputDigit(digit) {
+      if (state.hasError) {
+        clearAll();
+      }
+      if (state.operator !== "-%") {
+        clearDiscountChain();
+        clearPercentDetail();
+      } else if (!state.discountChain) {
+        clearPercentDetail();
+      }
+      if (state.resetOnNextDigit) {
+        state.current = digit;
+        state.resetOnNextDigit = false;
+      } else {
+        state.current = state.current === "0" ? digit : state.current + digit;
+      }
+      updateDisplay();
+    }
+
+    function inputDecimal() {
+      if (state.hasError) {
+        clearAll();
+      }
+      if (state.operator !== "-%") {
+        clearDiscountChain();
+        clearPercentDetail();
+      } else if (!state.discountChain) {
+        clearPercentDetail();
+      }
+      if (state.resetOnNextDigit) {
+        state.current = "0.";
+        state.resetOnNextDigit = false;
+      } else if (!state.current.includes(".")) {
+        state.current += ".";
+      }
+      updateDisplay();
+    }
+
+    function resolveDiscountStep({ keepChaining = false } = {}) {
+      const baseStr = state.previous;
+      const rateStr = state.current;
+      const base = parseFloat(baseStr);
+      const rate = parseFloat(rateStr);
+      const diff = base * (rate / 100);
+      const nextVal = base - diff;
+      const formatted = formatNumber(nextVal);
+
+      if (formatted === null) {
+        state.current = "Sıfıra bölünemez";
+        state.hasError = true;
+        clearPercentDetail();
+        clearDiscountChain();
+        state.previous = null;
+        state.operator = null;
+        state.resetOnNextDigit = true;
+        updateDisplay(`${baseStr} − %${rateStr} =`);
+        return false;
+      }
+
+      if (!state.discountChain) {
+        state.discountChain = {
+          startBase: base,
+          steps: 1,
+          exprPrefix: `${baseStr} − %${rateStr}`,
+        };
+      } else {
+        state.discountChain.steps += 1;
+        state.discountChain.exprPrefix += ` − %${rateStr}`;
+      }
+
+      const chain = state.discountChain;
+      const totalDiff = chain.startBase - nextVal;
+      const effectiveRate = chain.startBase !== 0 ? (totalDiff / chain.startBase) * 100 : 0;
+
+      state.current = formatted;
+      state.percentDetailType = "discount";
+      state.percentDetail = chain.steps > 1
+        ? `Son (%${rateStr}): −${formatNumber(diff)} | Toplam: −${formatNumber(totalDiff)} (%${formatNumber(effectiveRate)})`
+        : `İskonto (%${rateStr}): −${formatNumber(diff)}`;
+
+      if (keepChaining) {
+        state.previous = formatted;
+        state.operator = "-%";
+        state.resetOnNextDigit = true;
+        updateDisplay(`${chain.exprPrefix} − %`);
+      } else {
+        state.previous = null;
+        state.operator = null;
+        state.resetOnNextDigit = true;
+        updateDisplay(`${chain.exprPrefix} =`);
+      }
+      return true;
+    }
+
+    function resolvePercentCalculation(opOverride = null) {
+      const op = opOverride || state.operator;
+      if (op === "-" || op === "-%") {
+        return resolveDiscountStep({ keepChaining: false });
+      }
+
+      clearDiscountChain();
+      const baseStr = state.previous;
+      const rateStr = state.current;
+      const base = parseFloat(baseStr);
+      const rate = parseFloat(rateStr);
+      const diff = base * (rate / 100);
+
+      let computed = null;
+      let exprSymbol = "%";
+      let detail = "";
+      let detailType = "";
+
+      if (op === "+" || op === "+%") {
+        computed = base + diff;
+        exprSymbol = "+ %";
+        detail = `Zam (%${rateStr}): +${formatNumber(diff)}`;
+        detailType = "markup";
+      } else if (op === "*") {
+        computed = diff;
+        exprSymbol = "× %";
+        detail = `Yüzde tutarı (%${rateStr})`;
+      } else if (op === "/") {
+        computed = rate === 0 ? null : base / (rate / 100);
+        exprSymbol = "÷ %";
+        detail = `Oran bölümü (%${rateStr})`;
+      }
+
+      const formatted = computed === null ? null : formatNumber(computed);
+      if (formatted === null) {
+        state.current = "Sıfıra bölünemez";
+        state.hasError = true;
+        clearPercentDetail();
+      } else {
+        state.current = formatted;
+        state.percentDetail = detail;
+        state.percentDetailType = detailType;
+      }
+
+      const exprText = `${baseStr} ${exprSymbol}${rateStr} =`;
+      state.previous = null;
+      state.operator = null;
+      state.resetOnNextDigit = true;
+      updateDisplay(exprText);
+      return !state.hasError;
+    }
+
+    function handleOperator(nextOp) {
+      if (state.hasError) return;
+
+      if (nextOp !== "-%") {
+        clearDiscountChain();
+        clearPercentDetail();
+      } else if (!state.discountChain) {
+        clearPercentDetail();
+      }
+
+      if (state.previous !== null && state.operator && !state.resetOnNextDigit) {
+        if (state.operator === "-%" || state.operator === "+%") {
+          if (!resolvePercentCalculation()) return;
+          state.previous = state.current;
+        } else {
+          const inputVal = parseFloat(state.current);
+          const computed = calculate(parseFloat(state.previous), inputVal, state.operator);
+          const formatted = computed === null ? null : formatNumber(computed);
+          if (formatted === null) {
+            state.current = "Sıfıra bölünemez";
+            state.previous = null;
+            state.operator = null;
+            state.hasError = true;
+            updateDisplay("");
+            return;
+          }
+          state.previous = formatted;
+          state.current = formatted;
+        }
+      } else {
+        state.previous = state.current;
+      }
+
+      state.operator = nextOp;
+      state.resetOnNextDigit = true;
+      updateDisplay();
+    }
+
+    function handleQuickPercent(mode) {
+      if (state.hasError) return;
+      const targetOp = mode === "discount" ? "-%" : "+%";
+      const matchingBaseOp = mode === "discount" ? "-" : "+";
+
+      if (
+        state.previous !== null &&
+        !state.resetOnNextDigit &&
+        (state.operator === matchingBaseOp || state.operator === targetOp)
+      ) {
+        if (mode === "discount") {
+          resolveDiscountStep({ keepChaining: true });
+        } else {
+          resolvePercentCalculation(targetOp);
+        }
+        return;
+      }
+
+      handleOperator(targetOp);
+    }
+
+    function applyVat(vatRate) {
+      if (state.hasError) return;
+
+      if (state.previous !== null && state.operator) {
+        if (!state.resetOnNextDigit) {
+          if (state.operator === "-%" || state.operator === "+%") {
+            if (!resolvePercentCalculation()) return;
+          } else {
+            const a = parseFloat(state.previous);
+            const b = parseFloat(state.current);
+            const computed = calculate(a, b, state.operator);
+            const formattedPending = computed === null ? null : formatNumber(computed);
+            if (formattedPending === null) {
+              state.current = "Sıfıra bölünemez";
+              state.previous = null;
+              state.operator = null;
+              state.hasError = true;
+              clearPercentDetail();
+              clearDiscountChain();
+              updateDisplay("");
+              return;
+            }
+            state.current = formattedPending;
+          }
+        }
+        state.previous = null;
+        state.operator = null;
+      }
+
+      clearDiscountChain();
+      const base = parseFloat(state.current);
+      const vatAmount = base * (vatRate / 100);
+      const total = base + vatAmount;
+      const baseFormatted = formatNumber(base);
+      const totalFormatted = formatNumber(total);
+
+      state.current = totalFormatted;
+      state.percentDetail = `KDV (%${vatRate}): +${formatNumber(vatAmount)}`;
+      state.percentDetailType = "vat";
+      state.resetOnNextDigit = true;
+      updateDisplay(`${baseFormatted} + %${vatRate} KDV =`);
+    }
+
+    function handleEquals() {
+      if (state.hasError || state.previous === null || !state.operator) return;
+
+      if (state.operator === "-%") {
+        if (state.resetOnNextDigit && state.discountChain) {
+          const exprText = `${state.discountChain.exprPrefix} =`;
+          state.previous = null;
+          state.operator = null;
+          updateDisplay(exprText);
+          return;
+        }
+        resolveDiscountStep({ keepChaining: false });
+        return;
+      }
+
+      if (state.operator === "+%") {
+        resolvePercentCalculation();
+        return;
+      }
+
+      clearDiscountChain();
+      const a = parseFloat(state.previous);
+      const b = parseFloat(state.current);
+      const exprText = `${state.previous} ${OP_SYMBOLS[state.operator]} ${state.current} =`;
+      const computed = calculate(a, b, state.operator);
+      const formatted = computed === null ? null : formatNumber(computed);
+
+      clearPercentDetail();
+      if (formatted === null) {
+        state.current = "Sıfıra bölünemez";
+        state.hasError = true;
+      } else {
+        state.current = formatted;
+      }
+
+      state.previous = null;
+      state.operator = null;
+      state.resetOnNextDigit = true;
+      updateDisplay(exprText);
+    }
+
+    function handleBackspace() {
+      if (state.hasError) {
+        clearAll();
+        return;
+      }
+      if (state.resetOnNextDigit) return;
+      if (state.operator !== "-%") {
+        clearPercentDetail();
+      }
+      if (state.current.length <= 1 || (state.current.length === 2 && state.current.startsWith("-"))) {
+        state.current = "0";
+      } else {
+        state.current = state.current.slice(0, -1);
+      }
+      updateDisplay();
+    }
+
+    function handleNegate() {
+      if (state.hasError || state.current === "0") return;
+      clearDiscountChain();
+      clearPercentDetail();
+      state.current = state.current.startsWith("-") ? state.current.slice(1) : `-${state.current}`;
+      updateDisplay();
+    }
+
+    function handlePercent() {
+      if (state.hasError) return;
+
+      if (state.previous !== null && state.operator && !state.resetOnNextDigit) {
+        resolvePercentCalculation();
+        return;
+      }
+
+      clearDiscountChain();
+      clearPercentDetail();
+      const val = parseFloat(state.current);
+      const formatted = formatNumber(val / 100);
+      if (formatted !== null) {
+        state.current = formatted;
+        updateDisplay();
+      }
+    }
+
+    document.querySelector(".calculator").addEventListener("click", (e) => {
+      const btn = e.target.closest("button");
+      if (!btn || btn.id === "install-btn" || btn.id === "help-btn") return;
+
+      if (btn.dataset.num !== undefined) {
+        inputDigit(btn.dataset.num);
+      } else if (btn.dataset.op) {
+        handleOperator(btn.dataset.op);
+      } else if (btn.dataset.vat) {
+        applyVat(parseFloat(btn.dataset.vat));
+      } else {
+        switch (btn.dataset.action) {
+          case "clear": clearAll(); break;
+          case "backspace": handleBackspace(); break;
+          case "percent": handlePercent(); break;
+          case "discount": handleQuickPercent("discount"); break;
+          case "markup": handleQuickPercent("markup"); break;
+          case "negate": handleNegate(); break;
+          case "decimal": inputDecimal(); break;
+          case "equals": handleEquals(); break;
+        }
+      }
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key >= "0" && e.key <= "9") {
+        inputDigit(e.key);
+      } else if (e.key === "." || e.key === ",") {
+        inputDecimal();
+      } else if (["+", "-", "*", "/"].includes(e.key)) {
+        handleOperator(e.key);
+      } else if (e.key === "Enter" || e.key === "=") {
+        e.preventDefault();
+        handleEquals();
+      } else if (e.key === "Backspace") {
+        handleBackspace();
+      } else if (e.key === "Escape" || e.key.toLowerCase() === "c") {
+        clearAll();
+      } else if (e.key === "%") {
+        handlePercent();
+      }
+    });
+
+    const guideModal = document.getElementById("guide-modal");
+    const helpBtn = document.getElementById("help-btn");
+    const guideCloseBtn = document.getElementById("guide-close");
+    let statusTimer = null;
+
+    resultEl.addEventListener("click", async () => {
+      if (state.hasError || !navigator.clipboard) return;
+      try {
+        await navigator.clipboard.writeText(state.current);
+        statusLabel.textContent = "Kopyalandı ✓";
+        clearTimeout(statusTimer);
+        statusTimer = setTimeout(() => {
+          statusLabel.textContent = "Çevrimdışı hazır";
+        }, 1600);
+      } catch {
+        // Clipboard permission ignored
+      }
+    });
+
+    helpBtn.addEventListener("click", () => {
+      guideModal.classList.add("open");
+    });
+
+    guideCloseBtn.addEventListener("click", () => {
+      guideModal.classList.remove("open");
+    });
+
+    guideModal.addEventListener("click", (e) => {
+      if (e.target === guideModal) guideModal.classList.remove("open");
+    });
+
+    // PWA Kurulum & Çevrimdışı Service Worker Desteği
+    let deferredPrompt = null;
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      installBtn.classList.add("visible");
+      statusLabel.style.display = "none";
+    });
+
+    installBtn.addEventListener("click", async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      installBtn.classList.remove("visible");
+      statusLabel.style.display = "";
+    });
+
+    const isSecureContextForSW =
+      location.protocol === "https:" ||
+      location.hostname === "localhost" ||
+      location.hostname === "127.0.0.1";
+
+    if ("serviceWorker" in navigator && isSecureContextForSW) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
