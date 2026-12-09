@@ -1,4 +1,4 @@
-const CACHE_NAME = "hesap-makinesi-v4";
+const CACHE_NAME = "hesap-makinesi-v5";
 const ASSETS = [
   "./",
   "./index.html",
